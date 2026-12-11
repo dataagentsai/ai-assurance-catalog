@@ -73,11 +73,15 @@ function extract(xml, opts = {}) {
       const cls = tc["@classname"] || "";
       const props = arr(tc.properties && tc.properties.property);
 
-      // Property form wins, then identifiers in the name, then the mapping file.
-      const declared = props.filter((p) => (p["@name"] || "").toLowerCase() === "aac");
-      const inband = declared.length
-        ? declared.flatMap((p) => ids(p["@value"]))
-        : [...new Set([...ids(name), ...ids(cls)])];
+      /*
+       * Property form wins, then identifiers in the name, then the mapping file.
+       * Two property names are read: `aac`, and `discharges`, the property the
+       * clean-ai-engineering gates plugin writes. A `discharges` value mixes
+       * AAC, AHC and spec-statement ids; only the AAC ids are taken from it.
+       */
+      const declared = props.filter((p) => ["aac", "discharges"].includes((p["@name"] || "").toLowerCase()));
+      const fromProps = [...new Set(declared.flatMap((p) => ids(p["@value"])))];
+      const inband = fromProps.length ? fromProps : [...new Set([...ids(name), ...ids(cls)])];
 
       /*
        * Parametrised tests carry the case in the name — `test_x[not json]` —
